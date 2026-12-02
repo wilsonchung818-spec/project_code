@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.7.0';
+  const APP_VERSION = '1.8.0';
   const STORAGE_KEY = 'ba-speaking-trainer:v1';
   const view = document.querySelector('#app-view');
   const toast = document.querySelector('#toast');
@@ -160,6 +160,82 @@
     </details>`;
   }
 
+  function spellingStatus(feedback) {
+    if (feedback.complete) return '✓ 拼写完成 · 可以继续，也可以再练一次';
+    if (feedback.hasError) return `第 ${feedback.matched + 1} 个字符有误，请对照原句修改。`;
+    return feedback.matched
+      ? `已正确输入 ${feedback.matched} / ${feedback.total} 个字符，继续完成整句。`
+      : '用英文 26 键逐字输入上面的完整句子。';
+  }
+
+  function spellingMarkup(sentence, day, target = utils.spellingTargets(sentence)[0]) {
+    const key = utils.spellingKey(day, sentence.id, target.id);
+    const record = state.spelling[key];
+    const draft = utils.spellingRecordMatches(record, target.text) ? record.draft || '' : '';
+    const feedback = utils.spellingFeedback(draft, target.text);
+    const inputId = `spell-${day}-${sentence.id}-${target.id}`;
+    return `<section class="spelling-drill${feedback.complete ? ' is-correct' : ''}" data-spelling-key="${escapeHtml(key)}" data-day="${day}" data-sentence="${escapeHtml(sentence.id)}" data-turn="${escapeHtml(target.id)}">
+      <div class="spelling-heading"><label for="${inputId}">逐字拼写${target.id === 'sentence' ? '' : ` · ${escapeHtml(target.id)}`}</label><button class="spelling-reset" type="button" data-action="reset-spelling" ${draft ? '' : 'hidden'}>再练一次</button></div>
+      <textarea id="${inputId}" data-spelling-input rows="3" lang="en" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="${target.text.length * 3 + 50}" aria-describedby="${inputId}-status" aria-invalid="${feedback.hasError}" placeholder="Type the full sentence…">${escapeHtml(draft)}</textarea>
+      <p id="${inputId}-status" class="spelling-status" role="status">${spellingStatus(feedback)}</p>
+    </section>`;
+  }
+
+  function spellingGuideMarkup() {
+    return '<p class="spelling-guide">先听、跟读，再逐字拼写。忽略大小写、连续空格和句末 . ? !；其余按原句输入。进度自动保存。</p>';
+  }
+
+  function spellingContext(block) {
+    const day = Number(block.dataset.day);
+    const lesson = getLesson(day);
+    const sentence = lesson && getSentences(lesson).find(item => item.id === block.dataset.sentence);
+    const target = sentence && utils.spellingTargets(sentence).find(item => item.id === block.dataset.turn);
+    return target ? { day, sentence, target, key: utils.spellingKey(day, sentence.id, target.id) } : null;
+  }
+
+  function updateSpellingInput(input) {
+    const block = input.closest('[data-spelling-key]');
+    const context = spellingContext(block);
+    if (!context) return;
+    const { target, key } = context;
+    const feedback = utils.spellingFeedback(input.value, target.text);
+    const previous = state.spelling[key];
+    state.spelling[key] = {
+      target: utils.normalizeSpelling(target.text),
+      draft: input.value,
+      completedAt: feedback.complete ? previous?.completedAt || new Date().toISOString() : null
+    };
+    saveState();
+    block.classList.toggle('is-correct', feedback.complete);
+    input.setAttribute('aria-invalid', String(feedback.hasError));
+    block.querySelector('.spelling-status').textContent = spellingStatus(feedback);
+    block.querySelector('[data-action="reset-spelling"]').hidden = !input.value;
+    updateSpellingProgress();
+  }
+
+  function spellingCount(lesson) {
+    const targets = getSentences(lesson).flatMap(sentence => utils.spellingTargets(sentence).map(target => ({
+      ...target, key: utils.spellingKey(lesson.day, sentence.id, target.id)
+    })));
+    return { total: targets.length, complete: targets.filter(target => utils.spellingComplete(state.spelling[target.key], target.text)).length };
+  }
+
+  function updateSpellingProgress() {
+    const button = view.querySelector('[data-action="practice-sentence"]');
+    if (button && session?.phase === 'practice') {
+      const sentence = getSentences(getLesson(session.day))[session.sentenceIndex];
+      const complete = utils.sentenceSpellingComplete(state.spelling, session.day, sentence);
+      button.disabled = !complete;
+      button.textContent = complete ? '拼写完成 · 继续练习' : sentence.dialogue ? '请先完成 Q1 / A1 / Q2 / A2 的拼写' : '请先完整输入这句话';
+    }
+    const summary = view.querySelector('[data-spelling-summary]');
+    if (summary) {
+      const { total, complete } = spellingCount(getLesson(selectedLessonDay));
+      summary.textContent = complete === total ? `✓ 本轮拼写完成 · ${complete} / ${total} 句` : `本轮拼写 · ${complete} / ${total} 句完成`;
+      summary.classList.toggle('is-correct', complete === total);
+    }
+  }
+
   function dialogueMarkup(sentence, day) {
     const dialogue = sentence.dialogue;
     return `<section class="dialogue-practice">
@@ -173,6 +249,7 @@
         return `<li class="dialogue-turn ${isAnswer ? 'turn-answer' : 'turn-question'}">
           <div class="turn-heading"><span>${turn.speaker} · ${isAnswer ? '你来回答' : '对方提问'}</span><button type="button" class="example-audio-button turn-audio" data-action="play-audio" data-audio="${escapeHtml(audioPath(day,`${sentence.id}-${turn.speaker}`))}" aria-label="Play ${turn.speaker}">${speakerIcon()}</button></div>
           <p class="turn-copy">${text}</p>${isAnswer ? '<p class="answer-prompt">用熟悉的句型回答，再换一个词块说一遍。</p>' : ''}
+          ${spellingMarkup(sentence, day, { id: turn.speaker, text: turn.text })}
           ${isAnswer ? reuseMarkup(turn,sentence,day) : ''}
         </li>`;
       }).join('')}</ol>
@@ -183,6 +260,7 @@
     if (sentence.dialogue) return dialogueMarkup(sentence,day);
     const examples = sentence.examples.map((example,index)=>exampleMarkup(example,day,sentence.id,index+1)).join('');
     return `${sentenceTextMarkup(sentence,compact ? 'h3' : 'p',compact ? 'review-sentence-text' : 'sentence-text')}
+      ${spellingMarkup(sentence, day)}
       ${listeningControlsMarkup(sentence,day)}${grammarBreakdownMarkup(sentence,compact)}
       ${compact ? `<details><summary>${sentence.deconstruction ? 'Show 2 natural alternatives' : 'Show examples'}</summary>${examples}</details>` : `<div class="examples-block"><span>${sentence.deconstruction ? '2 natural alternatives' : 'In context'}</span>${examples}</div>`}`;
   }
@@ -340,7 +418,7 @@
     url.searchParams.set('view', ['today', 'progress', 'library', 'create', 'reading', 'settings'].includes(name) ? name : 'today');
     history.replaceState(null, '', url);
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (name !== 'library') window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function syncNavigation() {
@@ -400,6 +478,7 @@
           </div>
         </div>
       </section>
+      ${doneToday ? `<button class="secondary-button button-block" type="button" data-action="review-lesson" data-day="${day}">回顾今天 · 再练拼写</button>` : ''}
       <div class="section-heading"><h2>Speaking logic</h2><span>10–15 min</span></div>
       ${logicMarkup(lesson.speakingLogic)}
       <div class="session-meta"><span>${sentenceCount} ${lesson.format === 'reusable-dialogues' ? 'dialogues · 2 rounds each' : 'core sentences'}</span><span>${contextSummary(lesson)}</span><span>${escapeHtml(lesson.level || 'Senior workplace')}</span></div>
@@ -411,7 +490,8 @@
     const lesson = getLesson(day);
     const progress = getProgress(day);
     const sentences = getSentences(lesson);
-    const firstIncomplete = sentences.findIndex(sentence => !progress.practiced.includes(sentence.id));
+    const firstIncomplete = sentences.findIndex(sentence => !progress.practiced.includes(sentence.id)
+      || !utils.sentenceSpellingComplete(state.spelling, day, sentence));
     session = {
       day,
       phase: firstIncomplete === -1 ? 'challenge' : 'practice',
@@ -423,7 +503,9 @@
       reviewAnswers: []
     };
     currentView = 'training';
+    syncNavigation();
     renderTraining();
+    window.scrollTo({ top: 0, behavior: 'instant' });
     startTicking();
   }
 
@@ -502,22 +584,30 @@
       ${trainingHeader(lesson, session.sentenceIndex + 1, sentences.length, sentence.dialogue ? 'Dialogue practice' : 'Sentence practice')}
       <article class="sentence-panel" key="${escapeHtml(sentence.id)}">
         <div class="sentence-label-row"><span class="sentence-id">${escapeHtml(sentence.id)}</span>${sentenceContextMarkup(sentence)}</div>
+        ${spellingGuideMarkup()}
         ${practiceContentMarkup(sentence, lesson.day)}
-        <button class="primary-button button-block" type="button" data-action="practice-sentence">Mark as Practiced</button>
+        <button class="primary-button button-block" type="button" data-action="practice-sentence" disabled>请先完成拼写</button>
       </article>`;
+    updateSpellingProgress();
   }
 
   function markSentencePracticed() {
+    if (!session || session.phase !== 'practice') return;
     stopAudioPlayback();
     const lesson = getLesson(session.day);
     const sentences = getSentences(lesson);
     const progress = getProgress(session.day);
     const sentence = sentences[session.sentenceIndex];
+    if (!utils.sentenceSpellingComplete(state.spelling, session.day, sentence)) {
+      showToast('请先逐字完成所有句子的拼写');
+      return;
+    }
     if (!progress.practiced.includes(sentence.id)) progress.practiced.push(sentence.id);
     saveState();
     if (session.sentenceIndex < sentences.length - 1) session.sentenceIndex += 1;
     else session.phase = 'challenge';
     renderTraining();
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function renderChallenge(lesson, progress) {
@@ -630,9 +720,20 @@
   }
 
   function completeTraining(hits) {
+    if (!session) return;
     const lesson = getLesson(session.day);
     const progress = getProgress(session.day);
     const sentences = getSentences(lesson);
+    const incomplete = sentences.findIndex(sentence => !progress.practiced.includes(sentence.id)
+      || !utils.sentenceSpellingComplete(state.spelling, session.day, sentence));
+    if (incomplete !== -1) {
+      session.phase = 'practice';
+      session.sentenceIndex = incomplete;
+      renderTraining();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      showToast('完成每句拼写后，才能完成本次课程');
+      return;
+    }
     progress.realWorkHits = Number(hits);
     const score = utils.calculateScore({
       practicedCount: progress.practiced.length,
@@ -673,6 +774,7 @@
           <div><strong>${formatDuration(total, true)}</strong><span>Total training</span></div>
         </div>
         <button class="primary-button button-block" type="button" data-action="finish-session">Done</button>
+        <button class="secondary-button button-block" type="button" data-action="review-lesson" data-day="${lesson.day}">回顾课程 · 再练拼写</button>
         ${!passed ? '<button class="back-button" type="button" data-action="retry-session">Try this lesson again</button>' : ''}
       </section>`;
   }
@@ -772,17 +874,21 @@
     view.innerHTML = `
       <p class="eyebrow">${lessonData.lessons.length}-day programme</p>
       <h1 class="page-title">Library</h1>
-      <p class="page-subtitle">Every lesson stays open for review.</p>
+      <p class="page-subtitle">已定位 Day ${current} · 所有课程都可回顾与重复拼写。</p>
       <div class="library-list">${lessonData.lessons.map(lesson => {
         const progress = state.progress[String(lesson.day)];
         const complete = progress?.score >= utils.COMPLETION_SCORE;
-        const rowClass = complete ? 'is-complete' : lesson.day === current ? 'is-current' : '';
-        const status = complete ? `${progress.score} points · Complete` : lesson.day === current ? 'Today’s lesson' : lesson.scenario;
-        return `<button class="lesson-row ${rowClass}" type="button" data-action="review-lesson" data-day="${lesson.day}">
-          <span class="day-number">${complete ? '✓' : String(lesson.day).padStart(2, '0')}</span>
+        const isCurrent = lesson.day === current;
+        const rowClass = `${complete ? 'is-complete' : ''}${isCurrent ? ' is-current' : ''}`;
+        const status = `${isCurrent ? 'Today’s lesson · ' : ''}${complete ? `✓ ${progress.score} points · Complete` : lesson.scenario}`;
+        return `<button class="lesson-row ${rowClass}" type="button" data-action="review-lesson" data-day="${lesson.day}" ${isCurrent ? 'aria-current="step"' : ''}>
+          <span class="day-number">${String(lesson.day).padStart(2, '0')}</span>
           <span><strong>${escapeHtml(lesson.topic)}</strong><small>${escapeHtml(status)}</small></span><span class="row-arrow">›</span>
         </button>`;
       }).join('')}</div>`;
+    requestAnimationFrame(() => {
+      if (currentView === 'library') view.querySelector('.library-list .is-current')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
   }
 
   function renderLessonReview() {
@@ -795,6 +901,12 @@
         <p class="eyebrow">Day ${String(lesson.day).padStart(2, '0')} · Review mode</p>
         <h1>${escapeHtml(lesson.topic)}</h1>
         <p class="page-subtitle">${escapeHtml(lesson.scenario)}</p>
+        <section class="spelling-summary">
+          <p data-spelling-summary role="status"></p>
+          <p>逐句输入即可记录拼写完成；不改变原有课程分数和连续学习记录。</p>
+          ${spellingGuideMarkup()}
+          <button class="secondary-button" type="button" data-action="restart-lesson-spelling">重新拼写这一天</button>
+        </section>
         <div class="section-heading"><h2>Speaking logic</h2><span>${sentences.length} ${lesson.format === 'reusable-dialogues' ? 'dialogues' : 'expressions'}</span></div>
         ${logicMarkup(lesson.speakingLogic)}
         <div class="section-heading"><h2>${lesson.format === 'reusable-dialogues' ? 'Dialogues & reusable answers' : 'Core sentences'}</h2><span>${lesson.format === 'reusable-dialogues' ? '2 questions · 2 answers' : 'Tap for examples'}</span></div>
@@ -803,6 +915,7 @@
           ${practiceContentMarkup(sentence, lesson.day, true)}
         </article>`).join('')}
       </section>`;
+    updateSpellingProgress();
   }
 
   function activePracticeWords(limit = 3) {
@@ -1061,6 +1174,24 @@
     if (!button) return;
     if (button.dataset.nav) return setView(button.dataset.nav);
     const action = button.dataset.action;
+    if (action === 'reset-spelling') {
+      const input = button.closest('[data-spelling-key]').querySelector('[data-spelling-input]');
+      input.value = '';
+      updateSpellingInput(input);
+      input.focus();
+      return;
+    }
+    if (action === 'restart-lesson-spelling' && currentView === 'review') {
+      const lesson = getLesson(selectedLessonDay);
+      getSentences(lesson).forEach(sentence => utils.spellingTargets(sentence).forEach(target => {
+        delete state.spelling[utils.spellingKey(lesson.day, sentence.id, target.id)];
+      }));
+      saveState();
+      renderLessonReview();
+      view.querySelector('[data-spelling-input]')?.focus();
+      showToast('已开始新一轮拼写，原有课程成绩保持不变');
+      return;
+    }
     if (action === 'toggle-dialogue-answers') {
       stopAudioPlayback();
       const hidden = button.closest('.dialogue-practice').classList.toggle('answers-hidden');
@@ -1095,11 +1226,7 @@
     if (action === 'finish-session') setView('today');
     if (action === 'retry-session') startTraining();
     if (action === 'review-lesson') {
-      stopAudioPlayback();
-      selectedLessonDay = Number(button.dataset.day);
-      currentView = 'review';
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setView('review', { day: Number(button.dataset.day) });
     }
     if (action === 'create-mode') {
       createMode = button.dataset.mode;
@@ -1186,12 +1313,27 @@
   });
 
   view.addEventListener('input', event => {
+    if (event.target.matches('[data-spelling-input]')) {
+      if (!event.isComposing) updateSpellingInput(event.target);
+      return;
+    }
     if (!event.target.matches('[data-swap-input]')) return;
     const block = event.target.closest('.answer-reuse');
     const values = [...block.querySelectorAll('[data-swap-input]')].map(input => input.value.trim());
     let index = 0;
     block.querySelector('.swap-preview').textContent = block.dataset.pattern.replace(/\[[^\]]+\]/g, label => values[index++] || label);
   });
+
+  view.addEventListener('compositionend', event => {
+    if (event.target.matches('[data-spelling-input]')) updateSpellingInput(event.target);
+  });
+
+  // This exercise is for keyboard practice, not copying the displayed answer.
+  ['paste', 'drop'].forEach(type => view.addEventListener(type, event => {
+    if (!event.target.matches('[data-spelling-input]')) return;
+    event.preventDefault();
+    showToast('拼写练习请使用键盘逐字输入，不支持粘贴');
+  }));
 
   view.addEventListener('submit', event => {
     event.preventDefault();

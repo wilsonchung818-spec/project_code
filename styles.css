@@ -23,10 +23,10 @@
 * { box-sizing: border-box; }
 html { background: var(--canvas); scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--canvas); color: var(--ink); }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { color: inherit; }
 button, [role="button"] { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid rgba(49, 85, 217, .32); outline-offset: 3px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 3px solid rgba(49, 85, 217, .32); outline-offset: 3px; }
 .skip-link { position: fixed; top: -60px; left: 16px; z-index: 100; padding: 10px 14px; background: var(--ink); color: white; border-radius: 8px; }
 .skip-link:focus { top: 12px; }
 
@@ -210,6 +210,10 @@ h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.3; }
 .day-number { width: 46px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 14px; color: var(--muted); background: #eceae5; font-size: 12px; font-weight: 850; }
 .lesson-row.is-current .day-number { color: white; background: var(--accent); }
 .lesson-row.is-complete .day-number { color: var(--success); background: var(--success-soft); }
+.library-list .lesson-row { scroll-margin-block: 100px; }
+.library-list .lesson-row.is-current { background: var(--accent-soft); border-left: 3px solid var(--accent); padding-left: 10px; padding-right: 10px; }
+.library-list .lesson-row.is-current .day-number { color: white; background: var(--accent); }
+.library-list .lesson-row.is-current small { color: var(--accent-dark); font-weight: 650; }
 .lesson-row strong { display: block; margin-bottom: 3px; font-size: 15px; }
 .lesson-row small { color: var(--muted); }
 .row-arrow { color: #9aa3b4; font-size: 18px; }
@@ -388,8 +392,26 @@ h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.3; }
 .dialogue-practice .reuse-content .example-audio-row p { font-size: 17px; line-height: 1.6; }
 .recall-toggle { min-height: 44px; width: 100%; padding: 10px 12px; font-size: 14px; }
 .answer-prompt { display: none; font-size: 16px; line-height: 1.6; color: var(--muted); }
-.answers-hidden .turn-answer .turn-copy, .answers-hidden .answer-reuse, .answers-hidden .turn-answer .turn-audio { display: none; }
+.answers-hidden .turn-answer .turn-copy, .answers-hidden .answer-reuse, .answers-hidden .turn-answer .turn-audio, .answers-hidden .turn-answer .spelling-drill { display: none; }
 .answers-hidden .answer-prompt { display: block; }
+
+.spelling-guide { margin: 10px 0 20px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.spelling-drill { margin: 14px 0 22px; }
+.spelling-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.spelling-heading label { font-size: 16px; font-weight: 750; color: var(--accent); }
+.spelling-reset { padding: 10px 0 10px 10px; min-height: 44px; border: 0; color: var(--accent); background: none; font-size: 14px; cursor: pointer; }
+.spelling-drill textarea { display: block; width: 100%; min-height: 124px; padding: 14px; border: 1px solid #b6bfd0; border-radius: 10px; background: white; color: var(--ink); font-size: 18px; line-height: 1.65; resize: vertical; scroll-margin-block: 100px; transition: border-color .16s ease, background-color .16s ease; }
+.spelling-drill textarea:focus { border-color: var(--accent); }
+.spelling-drill textarea[aria-invalid="true"] { border-color: var(--danger); }
+.spelling-drill textarea[aria-invalid="true"] + .spelling-status { color: var(--danger); }
+.spelling-status { margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.spelling-drill.is-correct textarea { border-color: var(--success); background: #f6fcf9; }
+.spelling-drill.is-correct .spelling-status, [data-spelling-summary].is-correct { color: var(--success); }
+.spelling-summary { margin: 24px 0; padding: 16px 0; border-block: 1px solid var(--line); }
+.spelling-summary > p { font-size: 14px; line-height: 1.65; color: var(--muted); }
+.spelling-summary [data-spelling-summary] { color: var(--ink); font-size: 18px; font-weight: 750; margin: 0 0 8px; }
+.spelling-summary .secondary-button { min-height: 44px; }
+[data-action="practice-sentence"] { font-size: 16px; line-height: 1.5; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

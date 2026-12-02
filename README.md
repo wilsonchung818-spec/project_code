@@ -15,6 +15,9 @@ The app is deliberately private and lightweight: no account, backend, speech rec
 - High-frequency answer frames recur across scenes; hide answers to practise recall, play questions individually, and listen to full dialogues or example sentences
 - Consistent AI-generated US female news-style audio for every core sentence and alternative, with normal speed, slow speed, and a three-pass shadowing drill
 - Active training timer, speaking challenge, recall review, Real Work Hit tracking, scores, streaks, and personal bests
+- Library opens at today's lesson, including when today's lesson is already complete
+- Keyboard spelling for every core sentence and all Q1/A1/Q2/A2 turns; daily practice cannot advance until the full text matches
+- Spelling drafts and completion are saved locally and included in JSON backups; repeat any sentence or day through Library without changing scores or streaks
 - Create workspace for saving new words, writing personal sentences, and reviewing them with a simple spaced schedule
 - Reusable dialogue and 60-second story prompts that bring saved words into active speaking
 - Reading library with 10 sourced public-domain classic excerpts, tap-to-translate vocabulary, and reading progress
@@ -35,6 +38,12 @@ Run the zero-dependency logic and lesson-content tests with Node.js 18 or later:
 ```bash
 npm test
 ```
+
+### Spelling practice
+
+Use an English QWERTY/26-key keyboard (the app cannot force a particular Android keyboard layout). Type each displayed sentence in full. Case, repeated whitespace, smart quotes and final `.?!` do not affect matching; word order, spelling, apostrophes and internal punctuation do. Paste and text drop are disabled in spelling fields; autocorrect and spellcheck are requested off, but individual keyboards may still offer suggestions.
+
+Daily training requires spelling before marking an S item practiced. For dialogue lessons, all four turns must match. Already-completed course scores/streaks are preserved on upgrade. In Library, spelling is tracked independently: use **再练一次** for one sentence or **重新拼写这一天** for a fresh round of the whole day. Drafts survive reloads and navigation; if a target sentence changes in a future content update, its old draft is not treated as completion of the new sentence.
 
 ### Regenerate lesson audio
 

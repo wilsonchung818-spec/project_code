@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const STORAGE_VERSION = 2;
+  const STORAGE_VERSION = 3;
   const COMPLETION_SCORE = 70;
 
   function localDateKey(date = new Date()) {
@@ -104,6 +104,53 @@
       .replace(/^[^a-z]+|[^a-z'-]+$/g, '');
   }
 
+  // Keep every word, apostrophe and internal punctuation significant. Be forgiving
+  // about mobile typography, case, whitespace and the final sentence stop only.
+  function normalizeSpelling(value) {
+    return String(value || '').normalize('NFKC')
+      .replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+      .toLowerCase().replace(/\s+/g, ' ').trim()
+      .replace(/[.!?。？！]+$/u, '').trim();
+  }
+
+  function spellingFeedback(value, target) {
+    const typed = normalizeSpelling(value);
+    const expected = normalizeSpelling(target);
+    let matched = 0;
+    while (matched < typed.length && typed[matched] === expected[matched]) matched += 1;
+    return {
+      complete: expected.length > 0 && typed === expected,
+      matched,
+      total: expected.length,
+      hasError: matched < typed.length
+    };
+  }
+
+  function spellingTargets(sentence) {
+    return sentence.dialogue?.turns?.length
+      ? sentence.dialogue.turns.map(turn => ({ id: turn.speaker, text: turn.text }))
+      : [{ id: 'sentence', text: sentence.text }];
+  }
+
+  function spellingKey(day, sentenceId, targetId) {
+    return `${day}:${sentenceId}:${targetId}`;
+  }
+
+  function spellingRecordMatches(record, target) {
+    return Boolean(record && record.target === normalizeSpelling(target));
+  }
+
+  function spellingComplete(record, target) {
+    return spellingRecordMatches(record, target) && Boolean(record.completedAt)
+      && spellingFeedback(record.draft, target).complete;
+  }
+
+  function sentenceSpellingComplete(spelling, day, sentence) {
+    return spellingTargets(sentence).every(target => spellingComplete(
+      spelling?.[spellingKey(day, sentence.id, target.id)], target.text
+    ));
+  }
+
   function isWordDue(item, todayKey = localDateKey()) {
     return !item?.dueDate || item.dueDate <= todayKey;
   }
@@ -127,6 +174,7 @@
       version: STORAGE_VERSION,
       createdAt: new Date().toISOString(),
       progress: {},
+      spelling: {},
       stats: { totalTrainingSeconds: 0, trainingByDate: {} },
       wordBank: [],
       stories: [],
@@ -141,6 +189,8 @@
     if (!value || typeof value !== 'object') return clean;
     clean.createdAt = typeof value.createdAt === 'string' ? value.createdAt : clean.createdAt;
     clean.progress = value.progress && typeof value.progress === 'object' ? value.progress : {};
+    clean.spelling = value.spelling && typeof value.spelling === 'object' && !Array.isArray(value.spelling)
+      ? value.spelling : {};
     clean.stats = { ...clean.stats, ...(value.stats || {}) };
     clean.stats.trainingByDate = clean.stats.trainingByDate && typeof clean.stats.trainingByDate === 'object'
       ? clean.stats.trainingByDate
@@ -175,6 +225,13 @@
     trainingSecondsForDate,
     weeklyTrainingSeconds,
     normalizeWord,
+    normalizeSpelling,
+    spellingFeedback,
+    spellingTargets,
+    spellingKey,
+    spellingRecordMatches,
+    spellingComplete,
+    sentenceSpellingComplete,
     isWordDue,
     reviewWord,
     defaultState,
