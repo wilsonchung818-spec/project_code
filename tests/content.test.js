@@ -153,7 +153,7 @@ test('every core sentence, dialogue turn, and reuse example has a generated audi
   assert.equal(manifest.clips, expected.length);
 });
 
-test('reading library has 10 sourced public-domain excerpts with useful glossaries', () => {
+test('legacy reading payload stays available for previously installed versions', () => {
   assert.equal(readings.contentVersion, '2026.10.16');
   assert.equal(readings.readings.length, 10);
   assert.equal(new Set(readings.readings.map(item => item.id)).size, 10);

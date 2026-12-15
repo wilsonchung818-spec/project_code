@@ -21,7 +21,7 @@ The app is deliberately private and lightweight: no account, backend, speech rec
 - Spelling drafts and completion are saved locally and included in JSON backups; repeat any sentence or day through Library without changing scores or streaks
 - Create workspace for saving new words, writing personal sentences, and reviewing them with a simple spaced schedule
 - Reusable dialogue and 60-second story prompts that bring saved words into active speaking
-- Reading library with 10 sourced public-domain classic excerpts, tap-to-translate vocabulary, and reading progress
+- Original Banking IT Reading: Days 1–5 of a planned 30, 50 new entries per day, contextual Chinese definitions, comprehension checks, and saved recall drills. Previous novel bookmarks stay in local backups and do not count towards this course.
 - Local JSON export/import, confirmed reset, installable PWA, and offline application shell
 
 ## Local development
@@ -70,7 +70,7 @@ python scripts/generate_audio.py --force --from-day 42 --to-day 60
 ├── assets/audio/                 # Generated lesson MP3 files and manifest
 ├── assets/icons/                 # PWA and browser icons
 ├── data/lessons.json             # Versioned 80-day course content
-├── data/readings.json            # Public-domain excerpts and Chinese glossaries
+├── data/bank-readings.json       # Banking IT articles, glossaries, review words and questions
 ├── scripts/generate_audio.py     # Stable lesson-audio generator
 ├── tests/                        # Scoring, migration, content, and release tests
 ├── app.js                        # UI, timers, navigation, and persistence
@@ -133,7 +133,7 @@ https://wilsonchung818-spec.github.io/project_code/
 
 ## PWA updates and stale-cache troubleshooting
 
-The service worker uses a named, versioned cache. During installation it reloads the application shell from the network. HTML/CSS/JS are cache-first for reliable offline startup; `data/lessons.json` and `data/readings.json` are network-first so updated content is fetched while online.
+The service worker uses a named, versioned cache. During installation it reloads the application shell from the network. HTML/CSS/JS are cache-first for reliable offline startup; `data/lessons.json` and `data/bank-readings.json` are network-first so updated content is fetched while online.
 
 For every release, update the service-worker cache version and content version, then deploy normally. If a device still shows stale content, close every installed-app/browser tab and reopen it. As a last resort, export progress and clear the site's browser data.
 

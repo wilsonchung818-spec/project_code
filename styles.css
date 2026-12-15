@@ -312,6 +312,26 @@ h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.3; }
 .reader-copy { padding: 28px 0 6px; color: #273047; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(20px, 5.5vw, 25px); line-height: 1.78; }
 .reading-word { display: inline; margin: 0; padding: 0 1px; border: 0; border-bottom: 2px solid #b7c7ff; color: #244cc5; background: transparent; font: inherit; line-height: inherit; cursor: pointer; }
 .reading-word.is-selected { color: white; background: var(--accent); border-radius: 4px; }
+.reading-word.is-review { border-bottom-style: dashed; }
+.reading-row small { font-size: 12px; }
+.reading-row strong { font-size: 18px; }
+.reading-row em { white-space: normal; font-size: 14px; line-height: 1.5; }
+.bank-reader .reader-summary { font-size: 16px; line-height: 1.65; }
+.bank-reader .reader-copy { padding-top: 4px; }
+.reading-paragraph { margin: 0 0 22px; }
+.reading-paragraph > p { margin: 0; }
+.inline-gloss { font: 16px/1.55 system-ui, sans-serif; scroll-margin-block: 90px; }
+.inline-gloss:not(:empty) { margin-top: 12px; }
+.inline-gloss .word-lookup p { font-size: 17px; }
+.reading-section { margin: 16px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.reading-section summary { padding: 12px 0; cursor: pointer; font-weight: 650; line-height: 1.55; }
+.reading-section p, .reading-section dd { font-size: 16px; line-height: 1.65; }
+.reading-section dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: 8px 12px; overflow-wrap: anywhere; }
+.reading-section dt { font-weight: 700; }
+.reading-section dd { margin: 0; }
+#reading-drill { padding: 14px 0; }
+#reading-drill h3 { font-size: 24px; margin: 10px 0; }
+.reading-decisions { display: flex; gap: 8px; flex-wrap: wrap; }
 .tap-hint { margin: 8px 0 18px; color: var(--muted); font-size: 11px; }
 .word-lookup { min-height: 118px; padding: 20px; border-left: 4px solid var(--warm); border-radius: 0 18px 18px 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; background: #f2f3f8; }
 .word-lookup div { min-width: 0; }

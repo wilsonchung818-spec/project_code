@@ -169,6 +169,27 @@
     };
   }
 
+  // Intervals are counted in reading-course days, independently of the speaking course.
+  function readingDrill(course, reading, records = {}) {
+    const due = new Set(reading.review);
+    const weak = new Set();
+    for (const prior of course.readings.filter(r => r.day < reading.day)) {
+      if (course.intervals.includes(reading.day - prior.day)) {
+        Object.keys(prior.glossary).forEach(w => due.add(w));
+      }
+      const earlier = records[prior.id] || {};
+      for (const w of Array.isArray(earlier.again) ? earlier.again : []) weak.add(w);
+      for (const w of Array.isArray(earlier.known) ? earlier.known : []) weak.delete(w);
+    }
+    const allowed = new Set(course.readings.filter(r => r.day <= reading.day).flatMap(r => Object.keys(r.glossary)));
+    const words = [...new Set([...weak, ...due, ...Object.keys(reading.glossary)])].filter(w => allowed.has(w));
+    const entry = records[reading.id] || {};
+    const known = new Set(Array.isArray(entry.known) ? entry.known : []);
+    const todo = words.filter(w => !known.has(w));
+    const again = [...new Set(Array.isArray(entry.again) ? entry.again : [])].filter(w => todo.includes(w));
+    return { total: words.length, remaining: todo.length, next: todo.find(w => !again.includes(w)) || again[0] };
+  }
+
   function defaultState() {
     return {
       version: STORAGE_VERSION,
@@ -208,6 +229,7 @@
     clean.dialogues = Array.isArray(value.dialogues) ? value.dialogues : [];
     clean.reading = { ...clean.reading, ...(value.reading || {}) };
     clean.reading.completed = Array.isArray(clean.reading.completed) ? clean.reading.completed : [];
+    if (!clean.reading.drills || typeof clean.reading.drills !== 'object' || Array.isArray(clean.reading.drills)) delete clean.reading.drills;
     return clean;
   }
 
@@ -234,6 +256,7 @@
     sentenceSpellingComplete,
     isWordDue,
     reviewWord,
+    readingDrill,
     defaultState,
     migrateState
   };

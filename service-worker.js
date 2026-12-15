@@ -1,13 +1,13 @@
-const CACHE_VERSION = 'ba-speak-v1.9.0';
+const CACHE_VERSION = 'ba-speak-v1.10.0';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.9.0',
-  './logic.js?v=1.9.0',
-  './app.js?v=1.9.0',
+  './styles.css?v=1.10.0',
+  './logic.js?v=1.10.0',
+  './app.js?v=1.10.0',
   './manifest.json',
-  './data/lessons.json?v=1.9.0',
-  './data/readings.json',
+  './data/lessons.json?v=1.10.0',
+  './data/bank-readings.json?v=1.10.0',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -53,7 +53,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (url.pathname.endsWith('/data/lessons.json') || url.pathname.endsWith('/data/readings.json')) {
+  if (url.pathname.endsWith('/data/lessons.json') || url.pathname.endsWith('/data/bank-readings.json')) {
     event.respondWith(
       fetch(event.request)
         .then(response => {

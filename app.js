@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.9.0';
+  const APP_VERSION = '1.10.0';
   const STORAGE_KEY = 'ba-speaking-trainer:v1';
   const view = document.querySelector('#app-view');
   const toast = document.querySelector('#toast');
@@ -28,7 +28,6 @@
   let reviewWordId = null;
   let reviewRevealed = false;
   let selectedReadingId = null;
-  let selectedLookupWord = null;
   let dialoguePromptIndex = 0;
   let storyPromptIndex = 0;
   let hadServiceWorkerController = Boolean(navigator.serviceWorker?.controller);
@@ -411,7 +410,6 @@
     selectedLessonDay = options.day || null;
     if (name !== 'reading') {
       selectedReadingId = null;
-      selectedLookupWord = null;
     }
     syncNavigation();
     const url = new URL(location.href);
@@ -1025,58 +1023,72 @@
     return readingData.readings.find(reading => reading.id === id);
   }
 
-  function readingWordMarkup(reading) {
-    return reading.text.split(/([A-Za-z]+(?:[’'-][A-Za-z]+)*)/g).map(token => {
-      const key = token.toLowerCase().replace(/’/g, "'");
-      const exactKey = Object.prototype.hasOwnProperty.call(reading.glossary, key) ? key : null;
-      if (!exactKey) return escapeHtml(token);
-      return `<button type="button" class="reading-word${selectedLookupWord === exactKey ? ' is-selected' : ''}" data-action="lookup-word" data-word="${escapeHtml(exactKey)}">${escapeHtml(token)}</button>`;
+  function wordSource(word, day) {
+    return readingData.readings.find(r => r.day <= day && Object.hasOwn(r.glossary, word));
+  }
+
+  function readingMeaning(reading, source, word) {
+    return reading.contextGloss?.[word] || source.glossary[word];
+  }
+
+  function readingWordMarkup(paragraph, reading) {
+    return paragraph.split(/([A-Za-z]+(?:[’'-][A-Za-z]+)*)/g).map(token => {
+      const key = token.toLowerCase();
+      const fresh = Object.hasOwn(reading.glossary, key);
+      if (!fresh && !reading.review.includes(key)) return escapeHtml(token);
+      return `<button type="button" class="reading-word${fresh ? '' : ' is-review'}" data-action="lookup-word" data-word="${escapeHtml(key)}">${escapeHtml(token)}</button>`;
     }).join('');
   }
 
   function renderReading() {
     if (selectedReadingId) return renderReadingDetail();
-    const complete = state.reading.completed || [];
+    const books = readingData.readings;
+    const read = new Set(state.reading.completed);
+    const published = books.reduce((sum, r) => sum + Object.keys(r.glossary).length, 0);
     view.innerHTML = `
-      <p class="eyebrow">Read inside the story</p>
-      <h1 class="page-title">Reading</h1>
-      <p class="page-subtitle">10 public-domain classics. Tap highlighted words for Chinese meaning.</p>
-      <div class="reading-progress"><strong>${complete.length}<span> / ${readingData.readings.length}</span></strong><p>excerpts read</p></div>
-      <div class="reading-list">${readingData.readings.map((reading, index) => `
-        <button type="button" class="reading-row" data-action="open-reading" data-id="${escapeHtml(reading.id)}">
-          <span class="reading-index">${complete.includes(reading.id) ? '✓' : String(index + 1).padStart(2, '0')}</span>
-          <span><small>${escapeHtml(reading.author)} · ${reading.year}</small><strong>${escapeHtml(reading.title)}</strong><em>${escapeHtml(reading.summary)}</em></span>
-          <b>${escapeHtml(reading.level)}</b>
+      <p class="eyebrow">Reading · Banking IT</p>
+      <h1 class="page-title">${escapeHtml(readingData.title)}</h1>
+      <p class="page-subtitle">30 天阅读计划 · 已上线前 ${books.length} 天，共 ${published} 个新词。</p>
+      <div class="reading-progress"><strong>${books.filter(r => read.has(r.id)).length}<span> / ${books.length}</span></strong><p>篇已读 · 词义自测单独记录</p></div>
+      <div class="reading-list">${books.map(r => `
+        <button type="button" class="reading-row" data-action="open-reading" data-id="${r.id}">
+          <span class="reading-index">${read.has(r.id) ? '✓' : String(r.day).padStart(2,'0')}</span>
+          <span><small>DAY ${r.day} · 50 个新词</small><strong>${escapeHtml(r.title)}</strong><em>${escapeHtml(r.summary)}</em></span>
+          <b aria-hidden="true">›</b>
         </button>`).join('')}</div>`;
   }
 
+  function drillMarkup(r, revealed = false) {
+    const drill = utils.readingDrill(readingData, r, state.reading.drills);
+    if (!drill.next) return `<p>本课 ${drill.total} 个词条已完成自测。</p><button class="secondary-button" data-action="restart-drill">再测一轮</button>`;
+    const source = wordSource(drill.next, r.day);
+    return `<p class="micro">本课已认出 ${drill.total - drill.remaining} / ${drill.total} · ${source.day === r.day ? '今日新词' : '复习 Day ' + source.day}</p>
+      <h3 lang="en">${escapeHtml(drill.next)}</h3>
+      ${revealed ? `<p>${escapeHtml(readingMeaning(r,source,drill.next))}</p><div class="reading-decisions"><button class="secondary-button" data-action="rate-word" data-rating="again">还不熟，稍后再看</button><button class="primary-button" data-action="rate-word" data-rating="known">记得词义</button></div>` : '<button class="secondary-button" data-action="reveal-definition">想好后查看释义</button>'}`;
+  }
+
   function renderReadingDetail() {
-    const reading = getReading(selectedReadingId);
-    if (!reading) {
-      selectedReadingId = null;
-      return renderReading();
-    }
-    const meaning = selectedLookupWord ? reading.glossary[selectedLookupWord] : null;
-    const saved = selectedLookupWord && state.wordBank.some(word => utils.normalizeWord(word.word) === utils.normalizeWord(selectedLookupWord));
-    const complete = state.reading.completed.includes(reading.id);
+    const r = getReading(selectedReadingId);
+    if (!r) { selectedReadingId = null; return renderReading(); }
+    const complete = state.reading.completed.includes(r.id);
+    const due = readingData.readings.filter(p => readingData.intervals.includes(r.day-p.day)).map(p=>'Day '+p.day);
+    const next = readingData.readings.find(p => p.day === r.day+1);
     view.innerHTML = `
-      <article class="reader-view">
-        <button class="back-button" type="button" data-action="close-reading">← All books</button>
-        <p class="eyebrow">${escapeHtml(reading.author)} · ${reading.year}</p>
-        <h1>${escapeHtml(reading.title)}</h1>
-        <p class="reader-meta">${escapeHtml(reading.chapter)} <span>${escapeHtml(reading.level)}</span></p>
-        <p class="reader-summary">${escapeHtml(reading.summary)}</p>
-        <div class="reader-copy">${readingWordMarkup(reading)}</div>
-        <p class="tap-hint">Tap any blue word to see its Chinese meaning.</p>
-        <aside class="word-lookup" aria-live="polite">
-          ${selectedLookupWord ? `<div><span>Word meaning</span><strong>${escapeHtml(selectedLookupWord)}</strong><p>${escapeHtml(meaning)}</p></div>
-            <button class="${saved ? 'quiet-button' : 'primary-button'}" type="button" data-action="save-reading-word" ${saved ? 'disabled' : ''}>${saved ? 'Saved' : '+ My words'}</button>`
-            : '<div><span>Word meaning</span><p>Choose a highlighted word in the text.</p></div>'}
-        </aside>
-        <div class="reader-actions">
-          <button class="${complete ? 'secondary-button' : 'primary-button'} button-block" type="button" data-action="complete-reading">${complete ? '✓ Read — tap to undo' : 'Mark as read'}</button>
-          <a href="${escapeHtml(reading.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open full book at Project Gutenberg ↗</a>
-        </div>
+      <article class="reader-view bank-reader">
+        <button class="back-button" type="button" data-action="close-reading">← 阅读目录</button>
+        <p class="eyebrow">Banking IT · Day ${r.day}</p>
+        <h1 lang="en">${escapeHtml(r.title)}</h1>
+        <p class="reader-summary">${escapeHtml(r.summary)}</p>
+        <p class="tap-hint">实线：今日新词 · 虚线：文中复习词。点词查看本句中文义。</p>
+        <div class="reader-copy" lang="en">${r.paragraphs.map(p=>`<section class="reading-paragraph"><p>${readingWordMarkup(p,r)}</p><aside lang="zh" aria-live="polite" class="inline-gloss"></aside></section>`).join('')}</div>
+        <details class="reading-section"><summary>本课词表 · 50 个新词</summary><dl>${Object.entries(r.glossary).map(([w,m])=>`<dt>${escapeHtml(w)}</dt><dd>${escapeHtml(m)}</dd>`).join('')}</dl></details>
+        <section class="reading-section"><h2>读懂了吗？</h2><p>先用自己的话回答，再点开核对。</p>${r.checks.map(([q,a])=>`<details><summary lang="en">${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}</section>
+        <details class="reading-section"><summary>词义自测 · 间隔复习</summary>
+          <p>${due.length ? '本课回顾 '+due.join('、')+'，再测今日新词。' : '第 1 天先测新词，还没有到期旧词。'} 复习间隔按课程日计算：+1、+3、+7、+14、+29 天。不熟的词会再出现，进度自动保存。</p>
+          <div id="reading-drill" aria-live="polite">${drillMarkup(r)}</div>
+        </details>
+        <div class="reader-actions"><button class="${complete ? 'secondary-button' : 'primary-button'} button-block" type="button" data-action="complete-reading">${complete ? '✓ 已读 · 撤销' : '标记本篇已读'}</button>
+        ${next ? `<button class="secondary-button" data-action="open-reading" data-id="${next.id}">下一篇 · Day ${next.day} →</button>` : '<p class="micro">本期更新至 Day 5，可以回目录继续复习。</p>'}</div>
       </article>`;
   }
 
@@ -1267,7 +1279,6 @@
     }
     if (action === 'open-reading') {
       selectedReadingId = button.dataset.id;
-      selectedLookupWord = null;
       state.reading.lastBookId = selectedReadingId;
       saveState();
       renderReading();
@@ -1275,32 +1286,60 @@
     }
     if (action === 'close-reading') {
       selectedReadingId = null;
-      selectedLookupWord = null;
       renderReading();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (action === 'lookup-word') {
-      selectedLookupWord = button.dataset.word;
-      renderReadingDetail();
-      requestAnimationFrame(() => document.querySelector('.word-lookup')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+      const reading = getReading(selectedReadingId);
+      const word = button.dataset.word;
+      const source = wordSource(word, reading.day);
+      if (!source) return;
+      view.querySelectorAll('.inline-gloss').forEach(el => el.replaceChildren());
+      view.querySelector('.reading-word.is-selected')?.classList.remove('is-selected');
+      button.classList.add('is-selected');
+      const aside = button.closest('.reading-paragraph').querySelector('.inline-gloss');
+      const saved = state.wordBank.some(w => utils.normalizeWord(w.word) === word);
+      aside.innerHTML = `<div class="word-lookup"><div><span>Day ${source.day} · ${reading.day === source.day ? '新词' : '复习词'}</span><strong>${escapeHtml(word)}</strong><p>${escapeHtml(readingMeaning(reading,source,word))}</p></div>
+        <button class="secondary-button" data-action="save-reading-word" data-word="${escapeHtml(word)}" ${saved ? 'disabled' : ''}>${saved ? '已存入 My words' : '+ My words'}</button></div>`;
+      aside.scrollIntoView({block:'nearest', behavior:'instant'});
     }
     if (action === 'save-reading-word') {
       const reading = getReading(selectedReadingId);
-      if (reading && selectedLookupWord) {
-        savePersonalWord(selectedLookupWord, reading.glossary[selectedLookupWord], '', reading.title);
+      const word = button.dataset.word;
+      const source = wordSource(word, reading.day);
+      if (!source) return;
+      savePersonalWord(word, readingMeaning(reading,source,word), '', 'Reading · Day ' + reading.day);
+      saveState();
+      button.disabled = true;
+      button.textContent = '已存入 My words';
+    }
+    if (['reveal-definition','rate-word','restart-drill'].includes(action)) {
+      const r = getReading(selectedReadingId);
+      if (!r) return;
+      const records = state.reading.drills ||= {};
+      const entry = records[r.id] ||= {};
+      const word = utils.readingDrill(readingData, r, records).next;
+      if (action === 'rate-word' && word) {
+        entry.again = (Array.isArray(entry.again) ? entry.again : []).filter(w => w !== word);
+        if (button.dataset.rating === 'known') entry.known = [...new Set([...(Array.isArray(entry.known) ? entry.known : []), word])];
+        else entry.again.push(word);
         saveState();
-        renderReadingDetail();
-        showToast('Added to My words');
       }
+      if (action === 'restart-drill') { delete records[r.id]; saveState(); }
+      const panel = view.querySelector('#reading-drill');
+      panel.innerHTML = drillMarkup(r, action === 'reveal-definition');
+      panel.querySelector('button')?.focus({preventScroll:true});
     }
     if (action === 'complete-reading') {
       const completed = new Set(state.reading.completed);
-      if (completed.has(selectedReadingId)) completed.delete(selectedReadingId);
-      else completed.add(selectedReadingId);
+      const add = !completed.has(selectedReadingId);
+      if (add) completed.add(selectedReadingId); else completed.delete(selectedReadingId);
       state.reading.completed = [...completed];
       saveState();
-      renderReadingDetail();
-      showToast(completed.has(selectedReadingId) ? 'Marked as read' : 'Reading mark removed');
+      button.textContent = add ? '✓ 已读 · 撤销' : '标记本篇已读';
+      button.classList.toggle('primary-button', !add);
+      button.classList.toggle('secondary-button', add);
+      showToast(add ? '已记录本篇阅读' : '已撤销已读标记');
     }
     if (action === 'export-progress') exportProgress();
     if (action === 'import-progress') importInput.click();
@@ -1405,14 +1444,14 @@
     try {
       const [lessonResponse, readingResponse] = await Promise.all([
         fetch(`./data/lessons.json?v=${APP_VERSION}`, { cache: 'no-cache' }),
-        fetch('./data/readings.json', { cache: 'no-cache' })
+        fetch(`./data/bank-readings.json?v=${APP_VERSION}`, { cache: 'no-cache' })
       ]);
       if (!lessonResponse.ok) throw new Error(`Lessons failed: ${lessonResponse.status}`);
       if (!readingResponse.ok) throw new Error(`Readings failed: ${readingResponse.status}`);
       lessonData = await lessonResponse.json();
       readingData = await readingResponse.json();
       if (!Array.isArray(lessonData.lessons) || !lessonData.lessons.length || !lessonData.lessons.every((lesson, i) => lesson.day === i + 1)) throw new Error('Expected consecutive lessons starting at Day 1');
-      if (!Array.isArray(readingData.readings) || readingData.readings.length !== 10) throw new Error('Expected 10 readings');
+      if (!Array.isArray(readingData.readings) || !readingData.readings.length) throw new Error('Bank reading course is unavailable');
       state.stats.totalTrainingSeconds = totalTrainingSeconds();
       saveState();
       render();

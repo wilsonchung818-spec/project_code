@@ -17,6 +17,6 @@
   "shortcuts": [
     { "name": "Start today’s training", "short_name": "Train", "url": "./?view=today" },
     { "name": "Use my words", "short_name": "Create", "url": "./?view=create" },
-    { "name": "Read a classic", "short_name": "Reading", "url": "./?view=reading" }
+    { "name": "Banking IT reading", "short_name": "Reading", "url": "./?view=reading" }
   ]
 }
