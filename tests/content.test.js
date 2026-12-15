@@ -26,12 +26,12 @@ const OPERATORS = {
   will: /\bwill\b/i
 };
 
-test('course has 60 lessons and the current content version', () => {
-  assert.equal(content.contentVersion, '2026.11.24');
-  assert.equal(content.lessons.length, 60);
+test('course covers Days 1–80 in order and has the current content version', () => {
+  assert.equal(content.contentVersion, '2026.12.15');
+  assert.deepEqual(content.lessons.map(l => l.day), Array.from({length:80}, (_,i)=>i+1));
 });
 
-test('Days 11–60 contain three work sentences and one life sentence', () => {
+test('Days 11–80 contain three work sentences and one life sentence', () => {
   for (const lesson of content.lessons.filter(item => item.day >= 11)) {
     assert.equal(lesson.sections.length, 2, `Day ${lesson.day} section count`);
     const sentences = lesson.sections.flatMap(section => section.sentences);
@@ -51,7 +51,7 @@ test('every Basic English sentence in Days 11–18 uses at least one operator', 
   }
 });
 
-test('Days 11–60 cover all 18 Basic English operators', () => {
+test('Days 11–80 cover all 18 Basic English operators', () => {
   const revisedText = content.lessons
     .filter(item => item.day >= 11)
     .flatMap(item => item.sections.flatMap(section => section.sentences.map(sentence => sentence.text)))
@@ -83,9 +83,9 @@ test('Days 19–41 retain all 12 Golden Sentence frames with explicit parts', ()
   assert.ok([...frameCounts.values()].every(count => count >= 7), 'each Golden Sentence frame should repeat at least seven times');
 });
 
-test('Days 42–60 have two-round dialogues and two reusable answers in every scene', () => {
+test('Days 42–80 have two-round dialogues and two reusable answers in every scene', () => {
   const lessons = content.lessons.filter(item => item.day >= 42);
-  assert.equal(lessons.length, 19);
+  assert.equal(lessons.length, 39);
   const patterns = new Map();
   for (const lesson of lessons) for (const sentence of lesson.sections.flatMap(section => section.sentences)) {
     const dialogue = sentence.dialogue;
@@ -112,6 +112,20 @@ test('Days 42–60 have two-round dialogues and two reusable answers in every sc
   assert.ok([...patterns.values()].filter(count=>count>1).length >= 25, 'Frames repeat across scenes');
 });
 
+test('Days 61–80 teach 80 distinct lead lines and deliberately revisit everyday frames', () => {
+  const frames = new Map();
+  const leadLines = [];
+  require('../scripts/everyday_frames.cjs')(id => frames.set(id, new Set()));
+  for (const lesson of content.lessons.slice(60)) {
+    for (const s of lesson.sections.flatMap(section => section.sentences)) {
+      leadLines.push(s.text);
+      for (const turn of s.dialogue.turns) frames.get(turn.reuse?.patternId)?.add(lesson.day);
+    }
+  }
+  assert.equal(new Set(leadLines).size, 80);
+  for (const [id, days] of frames) assert.ok(days.size >= 2, id + ' should recur on different days');
+});
+
 test('every core sentence, dialogue turn, and reuse example has a generated audio file', () => {
   const expected = [];
   for (const lesson of content.lessons) {
@@ -135,6 +149,7 @@ test('every core sentence, dialogue turn, and reuse example has a generated audi
 
   const manifest = JSON.parse(fs.readFileSync(path.join(audioDirectory, 'manifest.json'), 'utf8'));
   assert.equal(manifest.voice, 'en-US-AriaNeural');
+  assert.equal(manifest.contentVersion, content.contentVersion);
   assert.equal(manifest.clips, expected.length);
 });
 
@@ -160,6 +175,7 @@ test('HTML, JavaScript and service-worker cache use one release version', () => 
   const serviceWorker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const version = packageJson.version;
+  assert.ok(serviceWorker.includes(`'./data/lessons.json?v=${version}'`), 'offline lesson data must match the release');
 
   assert.match(app, new RegExp(`APP_VERSION = '${version.replaceAll('.', '\\.')}'`));
   assert.match(serviceWorker, new RegExp(`CACHE_VERSION = 'ba-speak-v${version.replaceAll('.', '\\.')}'`));

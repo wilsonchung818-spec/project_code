@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.8.0';
+  const APP_VERSION = '1.9.0';
   const STORAGE_KEY = 'ba-speaking-trainer:v1';
   const view = document.querySelector('#app-view');
   const toast = document.querySelector('#toast');
@@ -456,13 +456,14 @@
     const lesson = getLesson(day);
     const item = state.progress[String(day)] || {};
     const streak = utils.calculateStreak(state.progress);
-    const doneToday = isCompletedToday(day);
+    const courseDone = lessonData.lessons.every(l => (state.progress[l.day]?.score || 0) >= utils.COMPLETION_SCORE);
+    const doneToday = courseDone || isCompletedToday(day);
     const sentenceCount = getSentences(lesson).length;
     view.innerHTML = `
       <section class="today-intro">
         <p class="eyebrow">Day ${String(day).padStart(2, '0')} · ${escapeHtml(lesson.scenario)}</p>
         <h1 class="topic">${escapeHtml(lesson.topic)}</h1>
-        <p class="scenario">${doneToday ? 'Today’s session is complete. Your next lesson opens tomorrow.' : 'A focused practice for your next meeting.'}</p>
+        <p class="scenario">${courseDone ? 'Course complete. Open Library to revisit any lesson.' : doneToday ? 'Today’s session is complete. Your next lesson opens tomorrow.' : 'A focused practice for your next meeting.'}</p>
         <p class="streak-line"><span class="flame" aria-hidden="true">◆</span> ${streak} Day Streak</p>
       </section>
       <section class="score-stage">
@@ -1403,14 +1404,14 @@
     updateNetworkStatus();
     try {
       const [lessonResponse, readingResponse] = await Promise.all([
-        fetch('./data/lessons.json', { cache: 'no-cache' }),
+        fetch(`./data/lessons.json?v=${APP_VERSION}`, { cache: 'no-cache' }),
         fetch('./data/readings.json', { cache: 'no-cache' })
       ]);
       if (!lessonResponse.ok) throw new Error(`Lessons failed: ${lessonResponse.status}`);
       if (!readingResponse.ok) throw new Error(`Readings failed: ${readingResponse.status}`);
       lessonData = await lessonResponse.json();
       readingData = await readingResponse.json();
-      if (!Array.isArray(lessonData.lessons) || lessonData.lessons.length !== 60) throw new Error('Expected 60 lessons');
+      if (!Array.isArray(lessonData.lessons) || !lessonData.lessons.length || !lessonData.lessons.every((lesson, i) => lesson.day === i + 1)) throw new Error('Expected consecutive lessons starting at Day 1');
       if (!Array.isArray(readingData.readings) || readingData.readings.length !== 10) throw new Error('Expected 10 readings');
       state.stats.totalTrainingSeconds = totalTrainingSeconds();
       saveState();

@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import json
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -102,15 +103,30 @@ async def run(force: bool, concurrency: int, from_day: int | None, to_day: int |
     counters = {"generated": 0, "skipped": 0}
     lock = asyncio.Lock()
 
-    async def tracked(job: AudioJob) -> None:
+    # Recurring frames intentionally reuse identical transfer examples. Render
+    # a given text once per run, but keep the stable per-turn playback paths.
+    by_text: dict[str, list[AudioJob]] = {}
+    for job in jobs:
+        by_text.setdefault(job.text, []).append(job)
+
+    async def tracked(group: list[AudioJob]) -> None:
+        job, *copies = group
         result = await generate(job, semaphore, force)
+        made = 0
+        for other in copies:
+            if not force and other.path.exists() and other.path.stat().st_size > 1_000:
+                continue
+            shutil.copyfile(job.path, other.path)
+            made += 1
         async with lock:
             counters[result] += 1
+            counters["generated"] += made
+            counters["skipped"] += len(copies) - made
             completed = counters["generated"] + counters["skipped"]
             if completed % 10 == 0 or completed == len(jobs):
                 print(f"Audio {completed}/{len(jobs)} ({counters['generated']} generated, {counters['skipped']} skipped)", flush=True)
 
-    await asyncio.gather(*(tracked(job) for job in jobs))
+    await asyncio.gather(*(tracked(group) for group in by_text.values()))
     manifest = {
         "contentVersion": content["contentVersion"],
         "voice": VOICE,

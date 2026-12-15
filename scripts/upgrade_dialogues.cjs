@@ -42,6 +42,7 @@ P('test', "We'll check [THING] against [STANDARD].", '说明核对方法', '两�
 P('follow', "I'll follow up with [PERSON] about [THING].", '跟进负责人和事项', 'PERSON 填人或团队；THING 填待跟进事项。', [['the vendor','the delivery date'],['the hotel','our booking']]);
 P('target', "That's our target, but we haven't confirmed [DETAIL] yet.", '区分目标和已确认承诺', 'DETAIL 填尚未确认的名词词组。', [['the release date'],['the travel dates']]);
 
+require('./everyday_frames.cjs')(P);
 // scene | your role | partner | Q1 | pattern~slot~slot | Q2 | pattern~slot~slot
 const authored = `
 42
@@ -155,7 +156,17 @@ function answer(spec, speaker) {
   return {speaker, text, reuse:{patternId:id, purpose:p.purpose, template:p.template, guidance:p.guidance, segments, examples}};
 }
 let day, index;
-for (const line of authored) {
+const extension = fs.readFileSync(path.join(__dirname,'dialogues-61-80.txt'),'utf8').trim().split(/\r?\n/);
+if(course.lessons.some(l=>l.day>80)) throw new Error('Update the course builder before editing a later release.');
+for (const line of [...authored,...extension]) {
+  if (/^\d+\|/.test(line)) {
+    const [number,topic,scenario] = line.split('|');
+    day = Number(number); index = 0;
+    let lesson = course.lessons.find(l=>l.day===day);
+    if (!lesson) { lesson = { day }; course.lessons.push(lesson); }
+    Object.assign(lesson,{topic,scenario,level:'Everyday workplace'});
+    continue;
+  }
   if (/^\d+$/.test(line)) {day = Number(line); index = 0; continue;}
   const [scene, role, partner, q1, a1, q2, a2] = line.split('|');
   if (!a2) throw new Error(`Invalid scene: ${line}`);
@@ -173,11 +184,15 @@ for (const line of authored) {
   index++;
   lesson.sentencePatterns=lesson.sections.flatMap(s=>s.sentences.map(t=>t.pattern));
 }
-course.contentVersion='2026.11.24';
-course.contentMethod='Basic English inspired; Days 19–41 use 12 diagnostic frames; Days 42–60 practise reusable answers in two-round dialogues.';
+if (course.lessons.length !== 80 || !course.lessons.every((l,i)=>l.day===i+1)) throw new Error('Expected days 1 through 80');
+for (const l of course.lessons.slice(60)) {
+  if (l.sections[0].sentences.length !== 3 || l.sections[1].sentences.length !== 1) throw new Error('Expected four dialogues for day ' + l.day);
+}
+course.contentVersion='2026.12.15';
+course.contentMethod='Basic English inspired; Days 19–41 use 12 diagnostic frames; Days 42–80 practise reusable answers in two-round dialogues.';
 fs.writeFileSync(path.join(root,'data/lessons.json'),JSON.stringify(course,null,2)+'\n');
 const lines=['# BA Speak · Days 42–60','', '每个 S：Q1 → A1 → Q2 → A2。Q 是对方，A 是你的回答。每个回答提供句型、替换规则和两个跨场景例句。',''];
-for(const lesson of course.lessons.filter(l=>l.day>=42)){
+for(const lesson of course.lessons.filter(l=>l.day>=42 && l.day<=60)){
   lines.push(`## Day ${lesson.day} · ${lesson.topic}`,'');
   for(const s of lesson.sections.flatMap(section=>section.sentences)){
     lines.push(`### ${s.id} · ${s.dialogue.scene}`,`你的角色：${s.dialogue.role}；对方：${s.dialogue.partner}`,'');
@@ -189,4 +204,11 @@ for(const lesson of course.lessons.filter(l=>l.day>=42)){
 }
 fs.mkdirSync(path.join(root,'docs'),{recursive:true});
 fs.writeFileSync(path.join(root,'docs/dialogues-42-60.md'),lines.join('\n')+'\n');
-console.log('Updated 76 dialogues, 152 reusable answers, and the review document.');
+const recap = ['# BA Speak · Days 61–80','', '每天四句带走：S1–S3 在工作中用，S4 在生活中用。下方摘出每组的第一句回答；App 内可听两轮问答、替换词块并练习拼写。',''];
+for (const lesson of course.lessons.slice(60)) {
+  recap.push('## Day ' + lesson.day + ' · ' + lesson.topic,'');
+  for (const s of lesson.sections.flatMap(section => section.sentences)) recap.push('- ' + s.id + ' ' + s.dialogue.scene + ' — **' + s.text + '** · ' + s.pattern);
+  recap.push('');
+}
+fs.writeFileSync(path.join(root,'docs/dialogues-61-80.md'),recap.join('\n').trimEnd()+'\n');
+console.log('Built dialogue lessons 42–80 and review documents.');

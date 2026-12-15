@@ -6,11 +6,12 @@ The app is deliberately private and lightweight: no account, backend, speech rec
 
 ## Features
 
-- 60 practical BA/PM/Scrum Master lessons, stored separately from application code
+- 80 practical BA/PM/Scrum Master lessons, stored separately from application code
 - Days 11–18 use an Ogden Basic English-inspired vocabulary model: the 18 operators, mostly 850-word vocabulary, and necessary BA/Scrum terms
 - Days 19–41 cycle through Tim Ferriss's 12 sentence frames, adapted to workplace and daily-life English
 - Days 11–41 have four core sentences: three workplace situations and one everyday-life situation
-- Days 42–60 have four independent dialogues per day (three BA/SM work scenes and one life scene), each with Q1 → A1 → Q2 → A2
+- Days 42–80 have four independent dialogues per day (three BA/SM work scenes and one life scene), each with Q1 → A1 → Q2 → A2
+- Days 61–80: [four go-to lines per day](docs/dialogues-61-80.md) for everyday moves like asking for an example, agreeing on a time, or politely following up. The same frames return in new situations.
 - Every dialogue answer has a reusable frame, highlighted replaceable parts, Chinese substitution guidance, two cross-context examples, and editable slots with a live sentence preview
 - High-frequency answer frames recur across scenes; hide answers to practise recall, play questions individually, and listen to full dialogues or example sentences
 - Consistent AI-generated US female news-style audio for every core sentence and alternative, with normal speed, slow speed, and a three-pass shadowing drill
@@ -68,7 +69,7 @@ python scripts/generate_audio.py --force --from-day 42 --to-day 60
 ├── .github/workflows/deploy.yml  # GitHub Pages deployment
 ├── assets/audio/                 # Generated lesson MP3 files and manifest
 ├── assets/icons/                 # PWA and browser icons
-├── data/lessons.json             # Versioned 60-day course content
+├── data/lessons.json             # Versioned 80-day course content
 ├── data/readings.json            # Public-domain excerpts and Chinese glossaries
 ├── scripts/generate_audio.py     # Stable lesson-audio generator
 ├── tests/                        # Scoring, migration, content, and release tests
@@ -84,17 +85,17 @@ python scripts/generate_audio.py --force --from-day 42 --to-day 60
 
 `data/lessons.json` has a top-level `contentVersion` plus a `lessons` array. Each lesson contains its day, topic, scenario, speaking logic, sentence patterns, sections, and speaking challenge.
 
-Each S item has a stable `id`, `text`, `pattern`, and two `examples`. Days 19–41 include a `deconstruction` object for the 12-frame course. Days 42–60 include a `dialogue` with scene, roles, and four turns; A1/A2 each have `reuse` metadata. Legacy fields mirror A1 for compatibility. Keep day numbers and S IDs stable because saved practice data refers to them. Existing progress is retained when content changes; all revised dialogues are accessible through Library.
+Each S item has a stable `id`, `text`, `pattern`, and two `examples`. Days 19–41 include a `deconstruction` object for the 12-frame course. Days 42–80 include a `dialogue` with scene, roles, and four turns; A1/A2 each have `reuse` metadata. Legacy fields mirror A1 for compatibility. Keep day numbers and S IDs stable because saved practice data refers to them. Existing progress is retained when content changes; all revised dialogues are accessible through Library.
 
 Days 11–18 follow [Ogden's 850-word list](https://zbenglish.net/sites/basic/words.html) and the [18 Basic English operators](https://zbenglish.net/sites/basic/verbs.html) as a practical writing guide. Required domain terms such as API, UAT, sprint, story, release, production, dependency, sign-off, and rollback are retained.
 
 Days 19–41 use the 12 diagnostic sentence frames described in [Tim Ferriss's language-learning article](https://tim.blog/2007/11/07/how-to-learn-but-not-master-any-language-in-1-hour-plus-a-favor/). Days 42–60 extend the fixed-skeleton/replaceable-parts method into practical two-round conversations rather than forcing every response into the original 12 frames. Edit `scripts/upgrade_dialogues.cjs` and run it to rebuild both the lesson JSON and [the full dialogue text](docs/dialogues-42-60.md). The older `extend_course_60.cjs` script is guarded against overwriting the dialogue course.
 
-The 76 revised scenes contain 304 dialogue turns, 152 reusable answers, and 304 example instances. Each scene has nine audio files: the full conversation, four turns, two A1 examples, and two A2 examples. Audio uses AI-generated `en-US-AriaNeural`; app audio URLs include the content version to avoid replaying old recordings after an update. Edited personal sentences are for speaking practice and are not saved or automatically checked for grammar.
+Days 42–80 contain 156 scenes, 624 dialogue turns and 312 reusable answers. Each scene has nine audio files: the full conversation, four turns, two A1 examples, and two A2 examples. Audio uses AI-generated `en-US-AriaNeural`; app audio URLs include the content version to avoid replaying old recordings after an update. Edited personal sentences are for speaking practice and are not saved or automatically checked for grammar.
 
 ### Modify an existing lesson
 
-1. For Days 42–60, edit `scripts/upgrade_dialogues.cjs` and run it. For earlier days, edit the relevant lesson in `data/lessons.json`.
+1. For Days 61–80, edit `scripts/dialogues-61-80.txt` (scenes) and `scripts/everyday_frames.cjs` (new templates and transfer examples), then run `node scripts/upgrade_dialogues.cjs`. Days 42–60 are authored directly in that build script. For earlier days, edit the relevant lesson in `data/lessons.json`.
 2. Keep its `day` and existing sentence IDs stable where possible.
 3. Update `contentVersion`.
 4. Bump the release version in `package.json`, `index.html`, `app.js`, and `service-worker.js`.
@@ -102,9 +103,9 @@ The 76 revised scenes contain 304 dialogue turns, 152 reusable answers, and 304 
 
 ### Add a future day
 
-1. Copy one complete lesson object in `data/lessons.json`.
-2. Set `day` to the next day number and use stable sentence IDs.
-3. Update `contentVersion` and the expected lesson count in `app.js` and tests.
+1. Add a day header and four dialogues to the editorial source; update its output range in the builder.
+2. Keep sequential day numbers and stable sentence IDs.
+3. Update `contentVersion` and the expected lesson count in tests.
 4. Regenerate audio, bump the cache version, and test the full release.
 
 ## Scoring

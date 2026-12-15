@@ -1,12 +1,12 @@
-const CACHE_VERSION = 'ba-speak-v1.8.0';
+const CACHE_VERSION = 'ba-speak-v1.9.0';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.8.0',
-  './logic.js?v=1.8.0',
-  './app.js?v=1.8.0',
+  './styles.css?v=1.9.0',
+  './logic.js?v=1.9.0',
+  './app.js?v=1.9.0',
   './manifest.json',
-  './data/lessons.json',
+  './data/lessons.json?v=1.9.0',
   './data/readings.json',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',

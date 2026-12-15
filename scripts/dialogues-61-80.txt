@@ -1,0 +1,100 @@
+61|Clarifying a Request|A dashboard request turns on what counts as an active user.
+定义活跃用户|BA|Product owner|Can we show active users on the dashboard?|meanBy~active|I mean anyone who signed in this week. Is that clear?|soundsLike~one sign-in this week is enough
+看实际操作|BA|Support lead|Where should I start explaining the problem?|walk~the last call you handled|What would help you see where I got stuck?|showMe~the screen you were on
+站会明确问题|SM|Developer|Should we talk about every open ticket?|focusOn~what's blocking you|What do you need from me?|please~show us the failing step~find the right person to help
+问清房价条款|You|Hotel clerk|Would you like the flexible rate?|meanBy~flexible|You can cancel until noon on Friday. Does that work?|fineAs~there's no fee before noon
+62|Getting a Concrete Example|Use one real case to turn a vague report into something the team can check.
+订单拆单|BA|Developer|When would an order need two tracking numbers?|suchAs~a desk and a chair might ship from different stores|Which case should I build first?|startWith~an order that ships in two boxes
+错误复现|BA|Tester|What would help you understand the error?|showMe~what happens after you tap Pay|Do you need every failed order?|enough~One failed order
+缩小排查范围|SM|Developer|Do you want the whole error log?|rather~see one failed request~read the whole log|What if one request doesn't tell us enough?|if~we need more detail~look at the requests on either side
+看菜份量|You|Server|Are you trying to decide what to order?|showMe~how big the small pizza is|It's about the size of this plate. Is that enough?|enough~A small pizza
+63|Setting Priorities|Decide what to do first when several things need attention.
+取舍上线范围|BA|Product owner|Can we add filters and fix the search error this week?|focusOn~the search error|Why that one first?|main~help people find their orders again
+说明用户影响|BA|Designer|Why does the missing date matter?|suchAs~a driver could show up a day early|What should the page show first?|startWith~the confirmed delivery date
+先解锁同事|SM|Engineer|Should I tidy up my notes or unblock testing?|rather~unblock testing~polish the notes|Can the notes wait until tomorrow?|fineAs~the tester has the steps today
+赶车前安排|You|Friend|Should we grab coffee or find the platform?|main~catch the train|What about coffee?|howAbout~getting some on the train
+64|Making Time Work|Agree on a time without promising more than the team can deliver.
+约访谈|BA|Business user|I have an opening at ten. Does that suit you?|worksFor~Ten on Thursday|What should I bring?|please~bring a recent claim~walk through a real case
+争取核实时间|BA|Manager|Can you tell me right now how many customers are affected?|getBack~noon today|Why not use yesterday's number?|rather~check today's list~give you an old number
+协调演示|SM|Product owner|Wednesday is packed. What do you suggest?|instead~hold the demo on Thursday|What time could you make?|worksFor~Thursday at two
+改牙医预约|You|Receptionist|Can you come in at nine on Monday?|instead~make it after lunch|Would half past two be okay?|worksFor~Half past two
+65|Agreeing on Ownership|Name the person doing the work and the person making the decision.
+认领小任务|BA|Manager|Who's going to update the field list?|takeCare~the field list|When will the team have it?|plan~send the updated list~three today
+区分审核人|BA|Developer|Does the reviewer make the final call?|soundsLike~we're mixing up two roles|How should we clear that up?|check~who can approve the change~the product owner
+解除外部依赖|SM|Engineer|Who can chase up our access request?|follow~the service desk~the missing access|What can I do in the meantime?|please~send me the request number~track it down
+聚餐分工|You|Friend|I've got the food. What can you bring?|takeCare~the drinks|What about cups?|count~bring those too
+66|Checking Understanding|Read back the rule and give the other person a chance to correct it.
+核对退款边界|BA|Finance lead|Only unused tickets qualify. How would you put that in the story?|soundsLike~we can't refund a ticket after it's been used|Do you need anything else from me?|wonder~check my wording
+确认默认选项|BA|Designer|Which setting should new customers see?|clarify~the default~update the mockup|What exactly do you need to know?|know~whether email alerts start on or off
+确认交接|SM|Tester|I've covered the handoff notes. Have you got any questions?|miss~who takes the next shift|Lee takes over at six. What's next?|nextStep~give Lee the open ticket numbers
+取包裹|You|Clerk|Only the person on the label can collect it. Is that clear?|soundsLike~my sister needs to come in herself|Can you tell her to bring some ID?|plan~give her a call~lunchtime
+67|Giving a Useful Update|Separate what you know from what you are still checking.
+进展一句话|BA|Manager|Where are we with the new form?|agree~the layout~the field names are still open|What happens next?|nextStep~review the names with support
+不猜数字|BA|Sales lead|Have we lost any orders?|still~the order count~at two|Can I tell the client everything is fine?|rather~wait for the final count~guess
+给出回报时间|SM|Stakeholder|When will you know whether the fix worked?|getBack~the end of this meeting|What will you check first?|test~the latest run~yesterday's failed run
+修车进度|You|Partner|Is the car ready to pick up?|notyet~hear back from the garage|When will you let me know?|getBack~four this afternoon
+68|Asking for Help|Make requests small enough for the other person to act on.
+请业务核对|BA|Account manager|How can I help with the new invoice?|wonder~check the billing address|Do you need me to review the totals too?|enough~The address
+请求截图|BA|Support agent|A customer says the link doesn't work. What should I ask for?|please~ask for a screenshot~see the exact message|What if the customer can't send one?|help~look it up~give me the order number
+邀请协作|SM|Senior developer|What would help the team most right now?|howAbout~pairing with Lee for ten minutes|Where should we begin?|startWith~the first failing test
+邻居代收|You|Neighbor|Do you need a hand while you're out?|wonder~bring my package inside|Where should I leave it?|please~put it by the door~find it when we get back
+69|Keeping Scope Small|Agree on the smallest useful version and park the rest.
+缩小第一版|BA|Product owner|Do we need a chart on day one?|enough~A simple total|When would you add the chart?|if~people need to compare weeks~add a chart later
+推迟附加项|BA|Designer|Shall I add a second filter to the mockup?|focusOn~the date filter|How do we avoid losing the other idea?|note~the second filter~add it to the backlog
+拆小故事|SM|Engineer|This story won't fit. What do we do?|option~ship the read-only view~holding back the whole page|Can editing wait?|fineAs~people can still edit in the old tool
+周末打包|You|Partner|Do we need the big cooler for the picnic?|enough~A small cooler|What about food?|howAbout~bringing sandwiches
+70|Offering an Alternative|Offer a realistic second choice rather than just saying no.
+避免人工抄录|BA|Team lead|Should we ask staff to type the totals in again?|instead~reuse the totals from the order|Why would that help?|main~avoid entering the same number twice
+试小样|BA|Stakeholder|Should we survey all our customers right away?|howAbout~starting with five recent buyers|What should we ask them?|walk~the questions you already have
+安排异步评审|SM|Developer|I can't join the review. Any other way to help?|option~leave comments on the draft~joining the call|When do you need them?|please~add them before noon~discuss them this afternoon
+餐厅没座|You|Friend|They're fully booked. Shall we wait an hour?|instead~get takeout|How about eating in the park across the street?|worksFor~The park
+71|Making a Decision|Distinguish a real decision from a preference or a guess.
+说清选择理由|BA|Product owner|Which login flow would you pick?|rather~keep one sign-in step~add another password|What matters most here?|main~make it easy for people to get back in
+核实谁拍板|BA|Designer|Everyone liked the new colors. Are they approved?|notyet~get the brand team's sign-off|Can I use them in the demo?|fineAs~you label the screen as a draft
+划定决定时点|SM|Manager|When can we pick a release date?|need~the test results~commit to a date|Who's going to tell the sponsor?|takeCare~the update to the sponsor
+买车票|You|Friend|Do you want the cheap ticket or the flexible one?|rather~pay a little more~lose the whole fare if we cancel|What do you want to check first?|clarify~the refund rules~buy the tickets
+72|Spotting a Missing Detail|Look for the one missing detail that would change the answer.
+漏掉收件人|BA|Operations lead|Is the email requirement clear enough?|know~who gets the email when two people own the account|Where should we record that?|note~the recipient rule~add it to the story
+查缺字段|BA|Engineer|What did you notice in the sample file?|finding~a missing currency code~the last row|Do you need a full export?|enough~One row with the correct code
+提醒遗漏事项|SM|Release lead|We've covered the rollout. Anything else?|miss~how we switch back|What would make you comfortable?|need~a named rollback owner~close the review
+核对入住|You|Host|I've sent the address and the door code. Anything else?|miss~where to leave the key|Leave it on the table. Will you remember?|note~the key instructions~save them on my phone
+73|Handling a Blocker|State what is blocked and offer one thing that can still move.
+说明权限阻塞|BA|Manager|Why hasn't the data check started?|cause~open the report~our test account has no access|What can you do while you wait?|can~review the field names~check the actual values
+找到可测部分|BA|Tester|The payment service is down. Can we test anything?|startWith~the steps before payment|What if the service comes back today?|if~it comes back before four~run the full payment test
+约定升级路径|SM|Developer|I've been waiting since yesterday. Can you help?|follow~the access team~your request|When should I check back?|getBack~the next stand-up
+晚点赴约|You|Friend|Can you leave work now?|until~leave~my shift ends|What if you're late for dinner?|howAbout~meeting for dessert instead
+74|Agreeing on What Good Looks Like|Describe a result someone else can actually check.
+明确保存成功|BA|Tester|How should I know the save worked?|expected~show the new address~the user reopens the page|Which address should I try?|startWith~an address that has an apartment number
+定义快慢|BA|Stakeholder|Can you make the search faster?|meanBy~faster|The first result should appear in two seconds. How will you check?|test~the time to the first result~the two-second limit
+演示真实结果|SM|Developer|Will a screenshot be enough for the review?|rather~show the saved record~show a picture of the form|What do you want the team to see?|showMe~what happens after you sign in again
+试穿外套|You|Sales assistant|How does the jacket feel?|fineAs~I can move my arms freely|Would you like to try another size?|instead~try the same size with a sweater underneath
+75|Working Through a Handoff|Make it easy for the next person to pick up the work.
+交接业务规则|BA|New analyst|Where do I find the rules we agreed on?|location~The current list~in the shared project folder|What's the easiest way to learn them?|startWith~the three examples at the top
+讲解异常流程|BA|Support lead|What do you need to know before I hand this over?|walk~one return that needed a manager|Shall I include every email?|enough~The final approval email
+确认接棒|SM|Shift lead|Can you cover the support call while I brief the night team?|count~cover the first half hour|What if a new ticket comes in?|plan~send you the ticket number~the end of the call
+朋友浇花|You|Neighbor|Where will I find the watering can?|location~The watering can~next to the back door|Should I water the plants every day?|fineAs~you check the soil first
+76|Following Up Politely|Ask for a reply, give a deadline, and keep the tone friendly.
+催看草案|BA|Business owner|What do you still need from me?|wonder~review the last two lines|Why those two?|soundsLike~we have different rules for late orders
+跟进未决问题|BA|Manager|Any news on the refund limit?|wait~finance~confirm the amount|When will you ask again?|plan~send a reminder~noon
+确认下次更新时间|SM|Partner team lead|We're still looking into the delay. What would help?|please~send a short update at three~plan the afternoon|Do you need a fix by then?|enough~An update on the cause
+找回忘带物品|You|Café owner|What can I look for after we close?|wonder~check the table by the window|How will I know it's yours?|help~describe the cover~find a blue notebook
+77|Running a Short Meeting|Set a purpose, protect the time, and finish with a decision.
+开场定目标|BA|Sponsor|What do you want from this meeting?|main~agree on one owner for refunds|Should we also talk about refunds from last year?|focusOn~new requests
+把细节留到会后|BA|Developer|Should I explain the whole database design now?|instead~look at one customer record|What do you need me to point out?|showMe~where the refund status is stored
+会议超时|SM|Product owner|We've got five minutes left. What should we do?|first~settle the open question~write down the next steps|Who will send the notes?|takeCare~the follow-up email
+家庭商量行程|You|Partner|Can we plan the whole trip tonight?|startWith~the dates|What if we can't pick a hotel tonight?|fineAs~we book one before Friday
+78|Setting Expectations|Say exactly what you can promise and what still depends on others.
+不乱报交期|BA|Client|Can you promise the change by Friday?|target~the test window|What can you commit to today?|count~send a revised estimate this afternoon
+界定评估范围|BA|Product owner|Does this estimate cover both screens?|clarify~which screens are included~share the estimate|What if it covers only the first one?|nextStep~price the second screen separately
+说出前提|SM|Manager|Can the team start first thing Monday?|fineAs~the test accounts are ready by Friday|What happens if they're not?|option~review the test cases~waiting around for access
+承诺帮忙搬家|You|Friend|Can you help for the whole afternoon?|can~move the small boxes together~find someone for the heavy stuff|Could you bring your cart?|count~bring it over in the morning
+79|Learning from Feedback|Listen to the complaint, find the evidence, and try a small change.
+听懂抱怨|BA|Customer|I keep losing my place on this page. Can you help?|walk~what you did just before that happened|I went back from the order details. What do you think is wrong?|soundsLike~the list forgets your filters
+验证改动|BA|Designer|How should we test the new label?|howAbout~asking three users to find their invoices|What should we watch for?|main~see whether they find the link without help
+回顾会选行动|SM|Engineer|We had too many handoffs. What can we change?|startWith~one owner for the next ticket|When do we check if it helped?|plan~bring it up again~the next review
+给店主反馈|You|Bakery owner|What would make the menu easier to read?|suchAs~a small symbol could mark items with nuts|Do we need to print new menus right away?|instead~try a sign by the counter
+80|Closing the Loop|Recap the outcome, check the loose ends, and agree on the next action.
+总结试点|BA|Sponsor|What have we learned from the trial?|soundsLike~the shorter form saves staff time|What should happen before we roll it out?|nextStep~check the results with the branch managers
+核实遗留事项|BA|Support lead|Is there anything left before we close the ticket?|miss~what the customer still needs|Just a copy of the receipt. Who can send it?|takeCare~the receipt
+收尾并确认责任|SM|Product owner|Can we call the handover complete?|fineAs~support has the contact list|Who'll check that before we leave?|count~confirm it with the shift lead
+聚会收尾|You|Friend|Is there anything left to do after the party?|main~leave the room as we found it|What should I do while you clear the tables?|please~check the coat rack~return anything people left behind
